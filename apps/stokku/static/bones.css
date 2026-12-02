@@ -1,0 +1,130 @@
+/* BoneStack design system — shared by every app built from the skeleton.
+   Vanilla CSS, no framework. One coherent look: warm paper, bone white,
+   ink black, and a single pumpkin accent. */
+
+:root {
+  --paper: #faf6ef;
+  --bone: #fffdf8;
+  --ink: #211d19;
+  --muted: #7a7268;
+  --line: #e5dccb;
+  --pumpkin: #e8641b;
+  --pumpkin-soft: #fdeede;
+  --leaf: #2e7d4f;
+  --leaf-soft: #e3f2e8;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+header {
+  background: var(--ink);
+  color: var(--bone);
+  padding: 18px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+header h1 { margin: 0; font-size: 1.4rem; letter-spacing: .02em; }
+header h1 .bone { color: var(--pumpkin); }
+header p { margin: 0; color: #cbbfae; font-size: .9rem; }
+
+main { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.card .label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.card .big { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.card .sub { font-size: .85rem; color: var(--muted); }
+
+section {
+  background: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+section h2 { margin: 0 0 12px; font-size: 1.1rem; }
+
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  background: var(--pumpkin-soft);
+  color: var(--pumpkin);
+}
+.pill.ok, .pill.done { background: var(--leaf-soft); color: var(--leaf); }
+.pill.low, .pill.called { background: var(--pumpkin-soft); color: var(--pumpkin); }
+.pill.cancelled, .pill.ordered { background: var(--danger-soft); color: var(--danger); }
+.pill.waiting, .pill.serving { background: #e8eefc; color: #2456a6; }
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: .9rem;
+  margin-right: 6px;
+}
+button.primary { background: var(--pumpkin); border-color: var(--pumpkin); color: #fff; font-weight: 600; }
+button:hover { filter: brightness(.97); }
+
+input, select {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: .95rem;
+  background: #fff;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+form.inline { display: flex; flex-wrap: wrap; align-items: center; }
+
+.msg {
+  background: var(--pumpkin-soft);
+  border: 1px solid #f5c9a8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  font-size: .95rem;
+}
+.msg.sent { opacity: .55; }
+
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 12px; }
+.now-serving { font-size: 3rem; font-weight: 800; color: var(--pumpkin); }

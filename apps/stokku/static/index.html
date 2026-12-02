@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StokKu — Warung Garrs</title>
+<link rel="stylesheet" href="/static/bones.css">
+</head>
+<body>
+<header>
+  <h1>🥫 StokKu <span class="bone">🦴</span></h1>
+  <p>Warung Garrs &middot; stok &amp; daftar belanja &middot; dibuat dari BoneStack</p>
+</header>
+<main>
+  <div class="cards">
+    <div class="card"><div class="label">Nilai persediaan</div><div class="big" id="inv-value">Rp0</div></div>
+    <div class="card"><div class="label">Stok menipis</div><div class="big" id="low-count">0</div></div>
+    <div class="card"><div class="label">Pesan menunggu kirim</div><div class="big" id="outbox-count">0</div></div>
+  </div>
+
+  <section>
+    <h2>Tambah barang</h2>
+    <form class="inline" id="add-form">
+      <input name="name" placeholder="Nama barang" required>
+      <input name="sku" placeholder="SKU">
+      <input name="stock" type="number" min="0" placeholder="Stok" required>
+      <input name="min_stock" type="number" min="0" placeholder="Stok minimal" required>
+      <input name="price" type="number" min="0" step="100" placeholder="Harga (Rp)" required>
+      <button class="primary" type="submit">+ Tambah</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Stok barang</h2>
+    <table>
+      <thead><tr><th>Barang</th><th>SKU</th><th>Stok</th><th>Min.</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>📩 Outbox — daftar order siap kirim (salin ke WhatsApp supplier)</h2>
+    <div id="outbox"></div>
+  </section>
+</main>
+<footer>StokKu &middot; BoneStack skeleton v1.0.0 &middot; data tersimpan lokal (data.db) &middot; Kiroween 2026</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const ACTIONS = { low: [["order", "Order 📦"], ["restock", "Sudah restock"]], ordered: [["receive", "Barang datang ✅"]], ok: [["flag-low", "Tandai menipis"]] };
+const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+
+async function refresh() {
+  const [dash, items, outbox] = await Promise.all([
+    api("/api/dashboard"), api("/api/item"), api("/api/outbox"),
+  ]);
+  $("inv-value").textContent = rupiah(dash.inventory_value);
+  $("low-count").textContent = dash.low_count ?? 0;
+  $("outbox-count").textContent = dash.outbox_pending ?? 0;
+  $("items").innerHTML = items.map((it) => `
+    <tr><td><b>${esc(it.name)}</b></td><td>${esc(it.sku || "")}</td>
+    <td><input type="number" min="0" value="${it.stock}" data-stock="${it.id}" style="width:80px"></td>
+    <td>${it.min_stock}</td><td>${rupiah(it.price)}</td>
+    <td><span class="pill ${it.status}">${it.status}</span></td>
+    <td>${(ACTIONS[it.status] || []).map(([a, label]) => `<button data-id="${it.id}" data-act="${a}">${label}</button>`).join("")}</td></tr>`).join("")
+    || `<tr><td colspan="7">Belum ada barang.</td></tr>`;
+  $("outbox").innerHTML = outbox.map((m) => `
+    <div class="msg ${m.sent ? "sent" : ""}">${esc(m.message)}
+      <br><button data-copy="${m.id}">📋 Salin</button>
+      ${m.sent ? "✅ sudah dikirim" : `<button data-sent="${m.id}">Tandai terkirim</button>`}
+    </div>`).join("") || "<p>Belum ada pesan order.</p>";
+  document.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
+    await api(`/api/item/${b.dataset.id}/${b.dataset.act}`, { method: "POST" });
+    refresh();
+  });
+  document.querySelectorAll("[data-stock]").forEach((inp) => inp.onchange = async () => {
+    await api(`/api/item/${inp.dataset.stock}/set-stock`, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stock: Number(inp.value) }) });
+    refresh();
+  });
+  document.querySelectorAll("[data-sent]").forEach((b) => b.onclick = async () => {
+    await api(`/api/outbox/${b.dataset.sent}/mark-sent`, { method: "POST" });
+    refresh();
+  });
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => {
+    const m = outbox.find((x) => x.id == b.dataset.copy);
+    await navigator.clipboard.writeText(m.message);
+    b.textContent = "✅ Disalin!";
+  });
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+$("add-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  f.stock = Number(f.stock); f.min_stock = Number(f.min_stock); f.price = Number(f.price);
+  await api("/api/item", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
+  e.target.reset();
+  refresh();
+};
+
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>

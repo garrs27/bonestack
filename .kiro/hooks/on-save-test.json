@@ -1,0 +1,1 @@
+{"hooks":[{"command":"python3 -m unittest discover -s tests -q","description":"Run the unit test suite whenever a Python file under skeleton/, apps/ or tests/ is saved, so a broken bone is caught immediately.","event":"onFileSave","name":"run-tests-on-save","patterns":["skeleton/**/*.py","apps/**/*.py","tests/**/*.py"],"timeoutMs":60000}],"version":1}

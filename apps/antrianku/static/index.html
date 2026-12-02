@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntrianKu — Barbershop Garrs</title>
+<link rel="stylesheet" href="/static/bones.css">
+</head>
+<body>
+<header>
+  <h1>✂️ AntrianKu <span class="bone">🦴</span></h1>
+  <p>Barbershop Garrs &middot; papan antrean &middot; dibuat dari BoneStack</p>
+</header>
+<main>
+  <div class="cards">
+    <div class="card"><div class="label">Lagi dilayani</div><div class="now-serving" id="now-serving">—</div></div>
+    <div class="card"><div class="label">Menunggu</div><div class="big" id="waiting-count">0</div></div>
+    <div class="card"><div class="label">Selesai hari ini</div><div class="big" id="done-count">0</div></div>
+  </div>
+
+  <section>
+    <h2>Ambil nomor antrean</h2>
+    <form class="inline" id="add-form">
+      <input name="name" placeholder="Nama pelanggan" required>
+      <input name="phone" placeholder="No. HP (opsional)">
+      <input name="service" placeholder="Layanan (mis. Cukur + Pijat)">
+      <button class="primary" type="submit">+ Ambil Nomor</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Antrean hari ini</h2>
+    <table>
+      <thead><tr><th>No.</th><th>Nama</th><th>Layanan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody id="queue"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>📩 Outbox — pesan siap kirim (salin ke WhatsApp)</h2>
+    <div id="outbox"></div>
+  </section>
+</main>
+<footer>AntrianKu &middot; BoneStack skeleton v1.0.0 &middot; data tersimpan lokal (data.db) &middot; Kiroween 2026</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const ACTIONS = { waiting: [["call", "Panggil 📣"], ["cancel", "Batal"]], called: [["serve", "Layani ✂️"], ["cancel", "Batal"]], serving: [["finish", "Selesai ✅"]] };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+
+async function refresh() {
+  const [dash, queue, outbox] = await Promise.all([
+    api("/api/dashboard"), api("/api/customer"), api("/api/outbox"),
+  ]);
+  $("now-serving").textContent = dash.now_serving ?? "—";
+  $("waiting-count").textContent = dash.waiting_today ?? 0;
+  $("done-count").textContent = dash.done_today ?? 0;
+  const today = queue.filter((c) => (c.created_at || "").slice(0, 10) === new Date().toISOString().slice(0, 10));
+  $("queue").innerHTML = today.sort((a, b) => a.number - b.number).map((c) => `
+    <tr><td><b>#${c.number}</b></td><td>${esc(c.name)}<br><small>${esc(c.phone || "")}</small></td>
+    <td>${esc(c.service || "")}</td><td><span class="pill ${c.status}">${c.status}</span></td>
+    <td>${(ACTIONS[c.status] || []).map(([a, label]) => `<button data-id="${c.id}" data-act="${a}">${label}</button>`).join("")}</td></tr>`).join("")
+    || `<tr><td colspan="5">Belum ada antrean hari ini.</td></tr>`;
+  $("outbox").innerHTML = outbox.map((m) => `
+    <div class="msg ${m.sent ? "sent" : ""}">${esc(m.message)}
+      <br><button data-copy="${m.id}">📋 Salin</button>
+      ${m.sent ? "✅ sudah dikirim" : `<button data-sent="${m.id}">Tandai terkirim</button>`}
+    </div>`).join("") || "<p>Belum ada pesan.</p>";
+  document.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
+    await api(`/api/customer/${b.dataset.id}/${b.dataset.act}`, { method: "POST" });
+    refresh();
+  });
+  document.querySelectorAll("[data-sent]").forEach((b) => b.onclick = async () => {
+    await api(`/api/outbox/${b.dataset.sent}/mark-sent`, { method: "POST" });
+    refresh();
+  });
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => {
+    const m = outbox.find((x) => x.id == b.dataset.copy);
+    await navigator.clipboard.writeText(m.message);
+    b.textContent = "✅ Disalin!";
+  });
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+$("add-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await api("/api/customer", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(f)) });
+  e.target.reset();
+  refresh();
+};
+
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>

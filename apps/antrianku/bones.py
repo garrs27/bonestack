@@ -168,7 +168,11 @@ class Store:
         ValueError (transition not in the closed table -> HTTP 409).
         Everything happens in ONE transaction: status update + history row +
         outbox row (when the transition has a template)."""
+        if entity not in self.config["ENTITIES"]:
+            raise KeyError(entity)
         table = self.config.get("WORKFLOW", {}).get(entity, {})
+        if action not in {act for (_frm, act) in table}:
+            raise KeyError(action)  # unknown action -> HTTP 404 (design.md)
         with self._lock, self._connect() as conn:
             row = dict(self._get(conn, entity, row_id))
             current = row["status"]
@@ -225,7 +229,11 @@ class Store:
 
     # -- Dashboard --------------------------------------------------------
     def dashboard(self):
-        data = {"counts": {}, "recent": [], "outbox_pending": 0}
+        data = {"counts": {}, "recent": [], "outbox_pending": 0,
+                "workflow": {
+                    entity: sorted([frm, act, dest[0]]
+                                   for (frm, act), dest in table.items())
+                    for entity, table in self.config.get("WORKFLOW", {}).items()}}
         with self._connect() as conn:
             for entity in self.config["ENTITIES"]:
                 rows = conn.execute(
@@ -341,7 +349,7 @@ class BoneHandler(BaseHTTPRequestHandler):
             if payload is not None:
                 self._send_json(status, payload)
         except KeyError as exc:
-            self._send_json(404, {"error": f"unknown entity: {exc.args[0]}"})
+            self._send_json(404, {"error": f"unknown entity or action: {exc.args[0]}"})
         except LookupError as exc:
             self._send_json(404, {"error": str(exc)})
         except ValueError as exc:

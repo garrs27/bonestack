@@ -40,16 +40,22 @@ cd apps/antrianku && python3 seed.py && python3 server.py
 cd apps/stokku && python3 seed.py && python3 server.py
 # open http://127.0.0.1:8002
 
-# Tests (22 tests, stdlib unittest)
+# Tests (25 tests, stdlib unittest)
 python3 -m unittest discover -s tests -v
 ```
 
 ## Make a new app from the skeleton
 
 ```bash
-python3 skeleton/create_app.py --name <app> --port 8001
+python3 skeleton/create_app.py --spec .kiro/specs/<app>   # name + port from the spec
+# or: python3 skeleton/create_app.py --name <app> --port 8001
 # then fill in apps/<app>/config.py from .kiro/specs/<app>/
 ```
+
+The generator scaffolds `bones.py` (vendored identical), `server.py`,
+`seed.py`, `config.py` stub and a generic dashboard shell
+(`static/index.html`) that works with any config — and
+`tests/test_generator.py` smoke-tests a generated app end-to-end over HTTP.
 
 The generator vendors `bones.py` **identical** into every app and scaffolds the
 server + config stub. App behaviour lives only in `config.py`.
@@ -65,8 +71,9 @@ server + config stub. App behaviour lives only in `config.py`.
 skeleton/               # bones.py core + create_app.py generator + shared CSS
 apps/antrianku/         # App A — queue board
 apps/stokku/            # App B — inventory
-tests/                  # 22 unittest tests
+tests/                  # 25 unittest tests
 KIRO-WRITEUP.md         # how Kiro was used (Devpost write-up)
+KIRO-REVIEW.md          # Kiro agent's own spec-vs-code review (3 Dec retry pass) + resolution
 ```
 
 ## How Kiro was used
